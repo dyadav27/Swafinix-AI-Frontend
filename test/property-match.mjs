@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {match,localityMap} from "../src/lib/match.ts";
+const home={title:"2 BHK Ghatkopar",mode:"buy",detail:"2 BHK in Ghatkopar West. Gym and security. No parking. Pool nearby.",price:12000000};
+const q={area:"Ghatkopar",bhk:"1-2",mode:"buy",budget:"15000000",amenities:["Gym","Security","Parking","Pool","Lift"]};
+const score=match(home,q);
+assert.equal(score.score,63);
+assert.deepEqual(score.no,["Parking"]);
+assert.deepEqual(score.unknown,["Pool","Lift"]);
+assert.equal(match({...home,price:17000000},q).no.includes("Budget"),true);
+assert.equal(match({...home,excerpt:true,detail:""},q).score,13);
+assert.equal(match({...home,detail:"1 BHK Ghatkopar"},q).unknown.includes("Bedrooms"),true);
+assert.equal(new URL(localityMap("Ghatkopar West")).searchParams.get("query"),"Ghatkopar West, India");
+console.log("PASS: match breakdown, missing details, negation, ranges, map encoding");

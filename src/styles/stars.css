@@ -1,0 +1,37 @@
+.star {
+  position: absolute;
+  background: #252525; /* Black stars */
+    clip-path: polygon(
+    50% 0%,     /* top */
+    65% 35%,    /* top-right curve */
+    100% 50%,   /* right */
+    65% 65%,    /* bottom-right curve */
+    50% 100%,   /* bottom */
+    35% 65%,    /* bottom-left curve */
+    0% 50%,     /* left */
+    35% 35%     /* top-left curve */
+  );
+  width: 20px; /* Adjust size of stars */
+  height: 20px; /* Adjusted height for elongation */
+  z-index: -1; /* Place stars behind content */
+}
+
+.star-one {
+  top:16%;
+  left: 20%;
+}
+
+.star-two {
+  top: 11%;
+  left: 82%;
+}
+
+.star-three {
+  top: 35%;
+  left: 70%;
+}
+/* Ensure content is visible above stars */
+.relative {
+  position: relative;
+  z-index: 20;
+}
