@@ -218,7 +218,7 @@ const ChatPage = () => {
             const homes=sameSearch ? known?.items || [] : [];
             const followUp=/\b(compare|which|why|recommend|best|safer|risk|flags?|cheapest|better|worth|advise|suggest|should|choose|explain|tradeoff)\b/i.test(content);
             const quoted=/^compare\s+(?:rs\.?\s*)?[\d,]{4,}/i.test(content);
-            const direct=/\b(cheapest|lower rent|lowest price|save money|price gap)\b/i.test(content)?"price":
+            const direct=/\b(cheapest|lower rent|lowest price|save money|spend less|price gap)\b/i.test(content)?"price":
                 /\b(commute|journey|travel time|fastest)\b/i.test(content)?"commute":
                 /\b(risks?|flags?|warnings?|fees|brokerage)\b/i.test(content)?"risks":
                 /\b(localities|neighbourhoods?|neighborhoods?)\b/i.test(content)?"locality":"";

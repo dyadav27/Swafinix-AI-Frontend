@@ -14,7 +14,19 @@ self.onmessage=async ({data})=>{
       self.postMessage({ready:true});
       return;
     }
-    const result=await model([{role:"user",content:data}],{max_new_tokens:6,do_sample:false});
-    self.postMessage({text:result[0].generated_text.at(-1).content});
+    // Classify by the relative next-token scores of five single-token labels.
+    const actions=["price","commute","risks","locality","match"];
+    const letters="ABCDE";
+    const ids=Array.from(letters,letter=>model.tokenizer.encode(letter,{add_special_tokens:false})[0]);
+    const prompt="Choose the closest category. A: price, savings or cost. B: commute or time. C: risks or fees. D: localities. E: best fit. Respond with A, B, C, D or E only. "+data.slice(data.indexOf("Question:"));
+    const restrict=(_,logits)=>{
+      const values=ids.map(id=>logits.data[id]);
+      logits.data.fill(-Infinity);
+      ids.forEach((id,i)=>{logits.data[id]=values[i];});
+      return logits;
+    };
+    const result=await model([{role:"user",content:prompt}],{max_new_tokens:1,do_sample:false,logits_processor:[restrict]});
+    const label=result[0].generated_text.at(-1).content.trim();
+    self.postMessage({text:actions[letters.indexOf(label)] || ""});
   } catch { self.postMessage({error:true}); }
 };
