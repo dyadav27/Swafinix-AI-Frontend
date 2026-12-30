@@ -1,5 +1,6 @@
+import {locationFor, mapsLink} from "@/lib/location";
 import { useEffect, useRef, useState } from "react";
-import { match, localityMap, type Criteria } from "@/lib/match";
+import { match, type Criteria } from "@/lib/match";
 import { Building2, Heart, X } from "lucide-react";
 import { API_BASE } from "@/lib/apiBase";
 import { amount, command, facts, Home, keyOf } from "@/lib/property";
@@ -46,6 +47,24 @@ function SaveButton({home,list}:{home:Home; list:List}) {
   return <button disabled={list.busy} className="flex items-center gap-1 rounded-lg border px-2 py-1 text-xs" onClick={()=>list.change(saved || home,!!saved)}>
     <Heart size={14} className={saved ? "fill-rose-500 text-rose-500" : ""}/>{saved ? "Remove" : "Save"}
   </button>;
+}
+
+function PropertyMap({home}:{home:Home}) {
+  const {kind,label,query} = locationFor(home);
+  return <div className="rounded-lg bg-slate-50 p-3 text-xs">
+    <div className="font-semibold text-slate-600">{kind}</div>
+    <a className="block my-1 text-sm underline text-teal-800" target="_blank" rel="noreferrer"
+      href={mapsLink(query)}>Map of {label} &#8599;</a>
+    <p>{kind==="Listing pin" ? "Coordinates from the ad. Confirm before visiting." :
+      kind==="Address search" ? "Advertised address. Confirm the entrance before visiting." :
+      kind==="Project search" ? "Search by name. Confirm the tower and entrance with the advertiser." :
+      "No building or pin provided. This shows the neighbourhood only."}</p>
+    <div className="flex gap-2 flex-wrap mt-2">
+      {["Transit stations","Groceries","Hospitals","Schools"].map(place=>
+        <a key={place} className="rounded-full border bg-white px-2 py-1 text-teal-900" href={mapsLink(query,place)}
+          aria-label={place+" near "+label} target="_blank" rel="noreferrer">{place} &#8599;</a>)}
+    </div>
+  </div>;
 }
 
 export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteria;items:Home[];list:List;lastTurn:string;announce:(s:string)=>void}) {
@@ -108,7 +127,7 @@ export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteri
           {fit.unknown.length>0 && <p className="mt-1">Unconfirmed · {fit.unknown.join(", ")}</p>}
         </details>}
         {home.detail && <p className="text-xs text-slate-600">{home.detail}</p>}
-        <a className="text-xs underline text-teal-800" href={localityMap(home.area)} target="_blank" rel="noreferrer">View locality on OpenStreetMap ↗</a>
+        <PropertyMap home={home}/>
         <div className="flex gap-2 mt-auto pt-1"><SaveButton home={home} list={list}/>
           <button aria-pressed={checked} className="rounded-lg px-2 py-1 text-xs border aria-pressed:bg-teal-100" onClick={()=>select(checked ? chosen.filter(x=>keyOf(x)!==keyOf(home)) : [...chosen,home])}>{checked ? "Selected" : "Compare"}</button>
         </div>
@@ -132,6 +151,7 @@ export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteri
       <><p role="status">{list.notice}</p><table className="w-full text-left text-sm mt-4 [&_td]:p-3 [&_th]:p-3 [&_tr]:border-b">
         <thead><tr><th>Property</th>{chosen.map((h,i)=><th key={keyOf(h)} className="min-w-44"><a className="text-teal-800 underline" href={h.url} target="_blank" rel="noreferrer">#{i+1} · {h.title} ↗</a></th>)}</tr></thead>
         <tbody>{Object.keys(values[0] || {}).map(field=><tr key={field}><th>{field}</th>{values.map((v,i)=><td key={i}>{v[field as keyof typeof v] || "Not stated"}</td>)}</tr>)}
+          <tr><th>Location</th>{chosen.map(h=><td key={keyOf(h)}><PropertyMap home={h}/></td>)}</tr>
           <tr><th>Details</th>{chosen.map(h=><td key={keyOf(h)}>{h.detail || "Not stated"}</td>)}</tr>
           <tr><th>Shortlist</th>{chosen.map(h=><td key={keyOf(h)}><SaveButton home={h} list={list}/></td>)}</tr>
         </tbody></table></>}

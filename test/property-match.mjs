@@ -29,3 +29,20 @@ assert.match(ranked.reason,/cheapest option/);
 assert.match(ranked.reason,/below your limit/);
 assert.equal(recommend([] ,q).reason,"");
 console.log("PASS ranking, tradeoffs and empty results");
+
+import {locationFor,mapsLink} from "../src/lib/location.ts";
+const ad={area:"Powai",title:"Rent 2 BHK Flat for Rent in L&T Emerald Isle Powai Mumbai @ INR 70000/month"};
+const project=locationFor(ad);
+assert.equal(project.query,"L&T Emerald Isle, Powai, Mumbai, India");
+assert.equal(new URL(mapsLink(project.query,"Schools")).searchParams.get("query"),"Schools near "+project.query);
+assert.equal(locationFor({...ad,title:"Flat for Rent in Powai Vihar Complex Powai Mumbai"}).label,"Powai Vihar Complex, Powai, Mumbai");
+const generic={area:"Powai",title:"Flat for Rent in Powai Mumbai",detail:"Haiko Mall (0.7 Km)"};
+assert.equal(locationFor(generic).kind,"Approximate area");
+assert.equal(locationFor({...generic,detail:"* Project Lake Florence * Floor 10"}).label,"Lake Florence, Powai, Mumbai");
+const pin={...generic,detail:"Property coordinates: 19.12345, 72.91234"};
+assert.equal(locationFor(pin).query,"19.12345,72.91234");
+assert.equal(locationFor({...pin,excerpt:true}).kind,"Approximate area");
+assert.equal(locationFor({...pin,detail:"Property coordinates: 98.12345, 72.91234"}).kind,"Approximate area");
+console.log("PASS project names, nearby searches, pin validation and locality fallback");
+
+assert.equal(locationFor({...generic,detail:"* Address: 12 Lake Road, Powai * Status Ready"}).query,"12 Lake Road, Powai, Mumbai, India");
