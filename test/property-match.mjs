@@ -56,3 +56,5 @@ assert.equal(sale("Flat for sale in Powai, Mumbai.Being located in Lake Side Coo
 assert.equal(sale("1 BHK for sale in Mumbai").query,"");
 assert.equal(sale("1 BHK flat for sale in Palghar Naigaon East Mumbai").label,"Palghar Naigaon East, Mumbai");
 console.log("PASS city-wide search, society descriptions and no city-only map");
+
+assert.equal(sale("Situated in the prime location of Powai, the 1 BHK flat is currently available on sale.Located in Lake Side Cooperative Housing Society, this flat is equipped with premium facilities.","Powai").label,"Lake Side Cooperative Housing Society, Powai, Mumbai");

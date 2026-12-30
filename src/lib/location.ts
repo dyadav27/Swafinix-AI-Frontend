@@ -8,16 +8,17 @@ export function locationFor(home:Home) {
   const detail = home.detail || "";
   const title = home.title;
   const area = clean(home.area);
-  const city = detail.match(cities)?.[0] || title.match(cities)?.[0] || area.match(cities)?.[0];
+  const city = detail.match(cities)?.[0] || title.match(cities)?.[0] || area.match(cities)?.[0] || (/^powai$/i.test(area) ? "Mumbai" : undefined);
   const valid = (value:string) => /^[\p{L}\d &.'(),/-]{3,95}$/u.test(value) &&
     !/\b(?:bhk|sqft|contact|phone|rent|price|sale|rs|inr|flat|available|address|this|which|with|has|is|located|the|it|bathroom|balcony|property|amenities)\b|\d{7}/i.test(value);
   // Prefer the individual description over a generated city-wide headline.
   const source = detail+" | "+title;
   const explicit = detail.match(/(?:^|\*)\s*(?:project|society|building)(?: name)?\s*:?\s+([^*|#\n]{3,65})(?=\s*\*|$)/i)?.[1]
     || detail.match(/\b(?:society|project|building)(?: name)?\s*:?\s+([^,;|#*]{3,65}?)\s+(?=bathroom|balcony|floor|furnishing|carpet area|status|address)\b/i)?.[1];
-  const narrative = detail.match(/\b(?:situated in|housed in|belongs to|location within|located in|part of|in the society of)\s+(?:the )?([^,;|#*]{3,70}?)(?=[,;|*]|\.(?:\s|[A-Z]|$)|\s+(?:which|where|and is|is available)\b|$)/i)?.[1];
-  const named = clean(explicit || narrative || "");
-  const project = valid(named) && !/\b(?:near|behind|opposite|beside)\b/i.test(named) ? named : "";
+  const narratives = Array.from(detail.matchAll(/\b(?:situated in|housed in|belongs to|location within|located in|part of|in the society of)\s+(?:the )?([^,;|#*]{3,70}?)(?=[,;|*]|\.(?:\s|[A-Z]|$)|\s+(?:which|where|and is|is available)\b|$)/gi), m=>m[1]);
+  const project = [explicit || "",...narratives].map(clean).find(name=>
+    valid(name) && normalize(name)!==normalize(area) && normalize(name)!==normalize(city || "") &&
+    !/\b(?:prime location|location of|locality of|near|behind|opposite|beside)\b/i.test(name)) || "";
   let district = area;
   if (city) {
     // In "Sale in Peninsula Park Virar, Mumbai ... sale in Virar, Mumbai"
