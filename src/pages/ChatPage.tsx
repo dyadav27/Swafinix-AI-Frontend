@@ -39,6 +39,7 @@ export interface ChatSession {
 
 const ChatPage = () => {
     const [showSearch, setShowSearch] = useState(false);
+    const [demoRequest, setDemoRequest] = useState("");
     const shortlist = useShortlist();
     const [callPrefix, setCallPrefix] = useState("");
     const voiceChat = useRef<string | null>(null);
@@ -128,6 +129,11 @@ const ChatPage = () => {
     const sendMessage = async (content: string) => {
         if (!content.trim()) return;
 
+        if (import.meta.env.PROD && import.meta.env.VITE_TEXT_CHAT !== "true") {
+            setDemoRequest(content.trim());
+            setShowSearch(true);
+            return;
+        }
         setIsLoading(true);
 
         let chatId = currentChat;
@@ -410,8 +416,8 @@ const ChatPage = () => {
                         />
                     </div>
 
-                    <PropertySearch key={callPrefix + currentChat} visible={showSearch} ended={!connecting && !isSessionActive} list={shortlist}
-                        text={voiceTurns.map(m=>m.content).join(" ")}
+                    <PropertySearch key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
+                        text={voiceTurns.map(m=>m.content).join(" ") || (showSearch ? demoRequest : "")}
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
                     <AnimatePresence mode="wait">
@@ -428,7 +434,7 @@ const ChatPage = () => {
                                     {...voiceProps}
                                     onSendMessage={sendMessage}
                                     disabled={isLoading}
-                                    placeholder="Start a new conversation..."
+                                    placeholder="Try: Rent a 1 BHK in Powai under 50,000"
                                 />
                             </motion.div>
                         ) : (

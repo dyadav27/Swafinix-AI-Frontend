@@ -28,6 +28,10 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
     setPages([]);
     setStatus("");
     if (!ready) return;
+    if (import.meta.env.PROD && import.meta.env.VITE_LISTING_SEARCH !== "true") {
+      setStatus("Preview mode · Open a portal search below to check current listings.");
+      return;
+    }
     const controller = new AbortController();
     setStatus("Looking for matching listings…");
     const timer = setTimeout(async () => {

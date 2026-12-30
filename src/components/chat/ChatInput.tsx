@@ -1,4 +1,5 @@
 import { useState, KeyboardEvent } from "react";
+import { Dictate } from "../Dictate";
 import { Button } from "@/components/ui/button";
 import { ArrowUp, Mic, PhoneOff } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export const ChatInput = ({
     placeholder = "Ask anything..."
 }: ChatInputProps) => {
     const [message, setMessage] = useState("");
+    const configured = !!(import.meta.env.VITE_VAPI_PUBLIC_KEY && import.meta.env.VITE_VAPI_ASSISTANT_ID);
     const micActive = connecting || isSessionActive;
     const action = connecting ? "Cancel connection" : isSessionActive ? "End voice call" : "Start voice call with Vapi";
     disabled = disabled || micActive;
@@ -64,6 +66,8 @@ export const ChatInput = ({
                                     ? "bg-red-500 text-white hover:bg-red-600"
                                     : "text-muted-foreground bg-transparent hover:bg-[#ddd] hover:text-foreground"
                             )}
+                            hidden={!configured}
+                            style={configured ? undefined : {display:"none"}}
                             onClick={onMicClick}
                             aria-label={action}
                             title={action}
@@ -88,7 +92,7 @@ export const ChatInput = ({
                     </div>
                 </div>
                 <div role="status" className="text-xs text-muted-foreground mt-2 text-center">
-                    {connecting ? "Connecting... Tap the red button to cancel." : isSessionActive
+                    {!configured ? <Dictate onText={setMessage}/> : connecting ? "Connecting... Tap the red button to cancel." : isSessionActive
                         ? "Voice call live - tap the red button to hang up."
                         : voiceError || "Tap the mic to talk to Vapi. Audio is sent to the voice service."}
                 </div>

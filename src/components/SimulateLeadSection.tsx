@@ -1,15 +1,17 @@
 import {useState} from "react";
-import {Link} from "react-router-dom";
+import {Dictate} from "./Dictate";
 import {preferences} from "@/lib/preferences";
 
 const examples = ["Buy a 2 BHK in Ghatkopar under 3 crore", "Rent a 1 BHK in Powai under fifty thousand", "Buy a 3 BHK in Pune under 1.5 crore"];
 export default function SimulateLeadSection() {
   const [text,setText] = useState(examples[0]);
   const query = preferences(text);
+  const terms = [query.bhk && query.bhk+" BHK", "flats", query.mode === "rent" ? "for rent" : query.mode === "buy" ? "for sale" : "", query.area, query.budget && "under INR "+query.budget].filter(Boolean).join(" ");
   return <section id="demo" className="mx-auto max-w-5xl px-5 pb-10 scroll-mt-6">
     <div className="rounded-3xl bg-slate-950 p-6 md:p-10 text-white">
       <h2 className="text-2xl font-semibold">Try a sample search</h2>
-      <p className="mt-2 text-sm text-slate-300">Edit the sentence to see what Swafinix picks up. This preview runs in your browser. Sign up for live listings.</p>
+      <p className="mt-2 text-sm text-slate-300">Type a request or choose an example. Check the detected preferences before opening a Google search.</p>
+      <Dictate onText={setText}/>
       <input aria-label="Sample property request" className="my-5 w-full rounded-xl bg-white text-slate-950 p-4" value={text} onChange={e=>setText(e.target.value)}/>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-live="polite">
         {Object.entries({Location:query.area,Purpose:query.mode,Bedrooms:query.bhk,Budget:query.budget && "₹"+Number(query.budget).toLocaleString("en-IN")}).map(([key,value])=>
@@ -17,7 +19,7 @@ export default function SimulateLeadSection() {
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
         {examples.map((sample,i)=><button key={sample} className="rounded-full border border-slate-500 px-3 py-2" onClick={()=>setText(sample)}>{["Ghatkopar","Powai","Pune"][i]}</button>)}
-        <Link to="/signup" className="rounded-full bg-white px-4 py-2 text-slate-950 md:ml-auto">Start a live search →</Link>
+        {query.area && <a target="_blank" rel="noreferrer" href={"https://www.google.com/search?q="+encodeURIComponent(terms+" India")} className="rounded-full bg-white px-4 py-2 text-slate-950 md:ml-auto">Search listings →</a>}
       </div>
     </div>
   </section>;

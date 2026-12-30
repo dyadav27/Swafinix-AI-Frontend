@@ -2,6 +2,10 @@
 
 Describe a home in everyday language, review the filters and compare advertised prices. This React and TypeScript frontend also provides an editable, account-free sample on the home page. [Open the Express backend](https://github.com/dyadav27/Swafinix-AI-Backend).
 
+## [Open the free demo](https://swafinix-homes.onrender.com/)
+
+Try an editable property request, browser dictation where available and outgoing Google search links. The hosted preview does not use billable AI services. For a provider-connected production build, configure the corresponding backend credentials and enable VITE_TEXT_CHAT=true and VITE_LISTING_SEARCH=true independently. Vapi calls require separate voice settings.
+
 ## Try it
 
 1. Open the sample search and enter “Buy a 1 to 2 BHK in Ghatkopar under 3 crore”.

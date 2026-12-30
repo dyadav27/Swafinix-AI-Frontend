@@ -10,11 +10,11 @@ const HeroSection = () => {
 
             <div className="max-w-4xl mx-auto px-6">
                 <h1 className="text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
-                    Find a home with your voice
+                    Find homes by describing what you want
                 </h1>
                 <p className="mt-6 text-lg text-gray-600">
                     Tell Swafinix where you want to live and what you want to spend.
-                    Compare advertised prices and save your favourite homes.
+                    Try the search preview without an account.
                 </p>
                 <div className="mt-8 flex justify-center gap-4 align-middle">
                     <Button onClick={() => location.assign("#demo")} className="px-6 py-3 bg-black text-white text-center rounded-full text-sm hover:bg-gray-800">
