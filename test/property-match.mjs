@@ -46,3 +46,13 @@ assert.equal(locationFor({...pin,detail:"Property coordinates: 98.12345, 72.9123
 console.log("PASS project names, nearby searches, pin validation and locality fallback");
 
 assert.equal(locationFor({...generic,detail:"* Address: 12 Lake Road, Powai * Status Ready"}).query,"12 Lake Road, Powai, Mumbai, India");
+
+const sale=(detail,area="Mumbai")=>locationFor({area,title:"1 BHK apartment in "+area,detail,excerpt:true});
+assert.equal(sale("1 BHK Flat for Sale in Andheri East Mumbai Bathroom 1 This residence is offered for sale in Andheri East, Mumbai.Situated in Tista Arpit, it has a prime location.").label,"Tista Arpit, Andheri East, Mumbai");
+assert.equal(sale("1 BHK Flat for Sale in Ashtavinayak Apartment Virar East, Mumbai Society Ashtavinayak Apartment Bathroom 1 This 1 BHK home in Virar East, Mumbai is available for sale.").label,"Ashtavinayak Apartment, Virar East, Mumbai");
+assert.equal(sale("1 BHK Flat for Sale in Peninsula Park Virar, Mumbai The flat is available for sale in Virar, Mumbai.The flat is housed in Peninsula Park, a 14 years old construction.").label,"Peninsula Park, Virar, Mumbai");
+assert.equal(sale("Flat for sale in Powai, Mumbai.The property belongs to Nahar Chandivali Powai which is 21 years old.","Powai").label,"Nahar Chandivali Powai, Mumbai");
+assert.equal(sale("Flat for sale in Powai, Mumbai.Being located in Lake Side Cooperative Housing Society, the property is easily accessible.","Powai").label,"Lake Side Cooperative Housing Society, Powai, Mumbai");
+assert.equal(sale("1 BHK for sale in Mumbai").query,"");
+assert.equal(sale("1 BHK flat for sale in Palghar Naigaon East Mumbai").label,"Palghar Naigaon East, Mumbai");
+console.log("PASS city-wide search, society descriptions and no city-only map");

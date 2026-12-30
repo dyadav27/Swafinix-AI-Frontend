@@ -49,8 +49,13 @@ function SaveButton({home,list}:{home:Home; list:List}) {
   </button>;
 }
 
+function listingTitle(home:Home) {
+  return home.excerpt ? home.title.replace(/\s+in\s+.+$/i," in "+locationFor(home).label) : home.title;
+}
+
 function PropertyMap({home}:{home:Home}) {
   const {kind,label,query} = locationFor(home);
+  if (!query) return <p className="text-xs text-slate-600">Only {label} is listed. Check the source for a building or street address.</p>;
   return <div className="rounded-lg bg-slate-50 p-3 text-xs">
     <div className="font-semibold text-slate-600">{kind}</div>
     <a className="block my-1 text-sm underline text-teal-800" target="_blank" rel="noreferrer"
@@ -118,8 +123,8 @@ export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteri
       {home.image && <img src={home.image} referrerPolicy="no-referrer" loading="lazy" alt="" className="h-32 w-full object-cover" onError={e=>e.currentTarget.hidden=true}/>}
       <div className="p-3 flex flex-col grow gap-2">
         <strong className="text-lg">{amount(home)}</strong>
-        <a className="font-medium underline underline-offset-2" href={home.url} target="_blank" rel="noreferrer">{home.title} ↗</a>
-        <div className="text-xs text-slate-600">{home.area} · {home.excerpt ? "Source page excerpt" : "Advertised listing"}</div>
+        <a className="font-medium underline underline-offset-2" href={home.url} target="_blank" rel="noreferrer">{listingTitle(home)} ↗</a>
+        <div className="text-xs text-slate-600">{!home.excerpt && locationFor(home).label+" · "}{home.excerpt ? "Source page excerpt" : "Advertised listing"}</div>
         {fit && fit.total>0 && <details className="rounded-lg bg-slate-50 p-2 text-xs">
           <summary className="cursor-pointer font-semibold text-teal-900">{fit.score}% match · {fit.yes.length} of {fit.total} preferences</summary>
           {fit.yes.length>0 && <p className="mt-2">Matches · {fit.yes.join(", ")}</p>}
@@ -139,7 +144,7 @@ export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteri
     <button onClick={()=>select([])}>Clear</button></>}
     <span role="status">{list.notice}</span>
   </div>;
-  const values = chosen.map(h=>({Price:amount(h), Area:h.area, ...(criteria && items.length && chosen.every(c=>items.some(i=>keyOf(i)===keyOf(c))) ? {Match: match(h,criteria).score+"%"} : {}), ...facts(h),Source:h.site}));
+  const values = chosen.map(h=>({Price:amount(h), Area:locationFor(h).label, ...(criteria && items.length && chosen.every(c=>items.some(i=>keyOf(i)===keyOf(c))) ? {Match: match(h,criteria).score+"%"} : {}), ...facts(h),Source:h.site}));
   return <>
     {items.length>0 && <><p className="mt-2 text-xs">Select two to five listings to compare, or save a home to your shortlist.</p>
       {controls}<div className="grid gap-3 md:grid-cols-2">{items.map(card)}</div></>}
@@ -149,7 +154,7 @@ export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteri
       <p className="text-xs mt-1">Prices are snapshots. Verify details and availability with the advertiser.</p>
       {panel==="saved" ? <>{controls}{!list.saved.length && <p>Use Save on a listing to keep it here.</p>}<div className="grid gap-3 md:grid-cols-2">{list.saved.map(card)}</div></> :
       <><p role="status">{list.notice}</p><table className="w-full text-left text-sm mt-4 [&_td]:p-3 [&_th]:p-3 [&_tr]:border-b">
-        <thead><tr><th>Property</th>{chosen.map((h,i)=><th key={keyOf(h)} className="min-w-44"><a className="text-teal-800 underline" href={h.url} target="_blank" rel="noreferrer">#{i+1} · {h.title} ↗</a></th>)}</tr></thead>
+        <thead><tr><th>Property</th>{chosen.map((h,i)=><th key={keyOf(h)} className="min-w-44"><a className="text-teal-800 underline" href={h.url} target="_blank" rel="noreferrer">#{i+1} · {listingTitle(h)} ↗</a></th>)}</tr></thead>
         <tbody>{Object.keys(values[0] || {}).map(field=><tr key={field}><th>{field}</th>{values.map((v,i)=><td key={i}>{v[field as keyof typeof v] || "Not stated"}</td>)}</tr>)}
           <tr><th>Location</th>{chosen.map(h=><td key={keyOf(h)}><PropertyMap home={h}/></td>)}</tr>
           <tr><th>Details</th>{chosen.map(h=><td key={keyOf(h)}>{h.detail || "Not stated"}</td>)}</tr>

@@ -7,7 +7,7 @@ import type { Home as Result } from "@/lib/property";
 const sites = ["housing.com", "99acres.com", "magicbricks.com", "nobroker.in"];
 
 import {features,summarize} from "@/lib/summary";
-import {localityMap,recommend} from "@/lib/match";
+import {recommend} from "@/lib/match";
 import { preferences } from "@/lib/preferences";
 
 export function PropertySearch({ text, announce, list, lastTurn, visible, ended }: { ended:boolean; visible:boolean; list: ReturnType<typeof useShortlist>; lastTurn: string; text: string; announce: (message: string) => void }) {
@@ -85,7 +85,6 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
       {features.map(name=><button key={name} aria-pressed={amenities.includes(name)}
         className="rounded-full border px-3 py-1 aria-pressed:bg-teal-800 aria-pressed:text-white"
         onClick={()=>setOverrides(prev=>({...prev,[name]:!amenities.includes(name)}))}>{name}</button>)}
-      {area.trim() && <a className="text-teal-800 underline ml-auto" href={localityMap(area)} target="_blank" rel="noreferrer">Map of {area} ↗</a>}
     </div>
     {ready && reason && <div role="status" className="mt-3 rounded-lg bg-teal-50 p-3 text-teal-950">
       <strong>Best match from this search</strong>

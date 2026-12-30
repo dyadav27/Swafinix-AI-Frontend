@@ -8,10 +8,30 @@ export function locationFor(home:Home) {
   const detail = home.detail || "";
   const title = home.title;
   const area = clean(home.area);
-  const city = title.match(cities)?.[0] || detail.match(cities)?.[0];
-  const parts = [area];
-  if (city && !normalize(area).split(" ").includes(normalize(city))) parts.push(city);
-  const locality = parts.join(", ");
+  const city = detail.match(cities)?.[0] || title.match(cities)?.[0] || area.match(cities)?.[0];
+  const valid = (value:string) => /^[\p{L}\d &.'(),/-]{3,95}$/u.test(value) &&
+    !/\b(?:bhk|sqft|contact|phone|rent|price|sale|rs|inr|flat|available|address|this|which|with|has|is|located|the|it|bathroom|balcony|property|amenities)\b|\d{7}/i.test(value);
+  // Prefer the individual description over a generated city-wide headline.
+  const source = detail+" | "+title;
+  const explicit = detail.match(/(?:^|\*)\s*(?:project|society|building)(?: name)?\s*:?\s+([^*|#\n]{3,65})(?=\s*\*|$)/i)?.[1]
+    || detail.match(/\b(?:society|project|building)(?: name)?\s*:?\s+([^,;|#*]{3,65}?)\s+(?=bathroom|balcony|floor|furnishing|carpet area|status|address)\b/i)?.[1];
+  const narrative = detail.match(/\b(?:situated in|housed in|belongs to|location within|located in|part of|in the society of)\s+(?:the )?([^,;|#*]{3,70}?)(?=[,;|*]|\.(?:\s|[A-Z]|$)|\s+(?:which|where|and is|is available)\b|$)/i)?.[1];
+  const named = clean(explicit || narrative || "");
+  const project = valid(named) && !/\b(?:near|behind|opposite|beside)\b/i.test(named) ? named : "";
+  let district = area;
+  if (city) {
+    // In "Sale in Peninsula Park Virar, Mumbai ... sale in Virar, Mumbai"
+    // the shorter repeated locality separates the society from the district.
+    const pattern = new RegExp("\\b(?:in|at|location of)\\s+([^|#*;:.]{2,85}?)\\s*,?\\s+\\b"+city+"\\b","gi");
+    const candidates = Array.from(source.replace(/,\s*/g,", ").matchAll(pattern), m=>clean(m[1].split(/\s+(?:in|at)\s+/i).pop() || ""))
+      .filter(x=>valid(x) && normalize(x)!==normalize(city))
+      .filter(x=>normalize(area)===normalize(city) || normalize(x).includes(normalize(area)))
+      .sort((a,b)=>a.length-b.length);
+    if (candidates.length && normalize(area)===normalize(city)) district = candidates[0];
+    if (project && normalize(district).startsWith(normalize(project)+" "))
+      district = clean(district.slice(project.length)) || area;
+  }
+  const locality = city && !normalize(district).split(" ").includes(normalize(city)) ? district+", "+city : district;
   // Never borrow a pin from a page with multiple homes or nearby landmarks.
   const pins = [...detail.matchAll(/\b(?:property|listing) (?:coordinates|location|pin)\s*:\s*(?:lat(?:itude)?[:= ]+)?(\d{1,2}\.\d{4,})\s*,\s*(?:lon(?:gitude)?[:= ]+)?(\d{2}\.\d{4,})\b/gi)];
   if (!home.excerpt && pins.length===1) {
@@ -27,16 +47,17 @@ export function locationFor(home:Home) {
   }
   // Use only the location phrase, never prices, agent details or the full ad.
   const heading = title.match(/\b(?:for (?:rent|sale)|flat|apartment|bhk)\s+(?:at|in)\s+(.+?)(?=\s*(?:@|\||\u20b9| - |\b(?:under|price|for rent|for sale|at rs|at inr)\b|$))/i)?.[1];
-  const project = detail.match(/(?:^|\*)\s*(?:project|society|building)(?: name)?\s*:?\s+([^*|#\n]{3,65})(?=\s*\*|$)/i)?.[1];
-  const prefix = heading && clean(heading);
-  const start = prefix?.toLowerCase().lastIndexOf(area.toLowerCase()) ?? -1;
+  const prefix = !home.excerpt && heading ? clean(heading) : "";
+  const start = prefix?.toLowerCase().lastIndexOf(district.toLowerCase()) ?? -1;
   const name = clean(project || (prefix && start>0 ? prefix.slice(0,start) : ""));
-  if (name && normalize(name)!==normalize(area) && normalize(name)!==normalize(city || "") &&
-      /^[\p{L}\d &.'(),/-]{3,80}$/u.test(name) &&
-      !/\b(?:near|opposite|beside|behind|bhk|sqft|contact|phone|rent|price|sale|rs|inr|flat|available|address)\b|\d{7}/i.test(name)) {
-    const label = name+", "+locality;
+  if (valid(name) && normalize(name)!==normalize(district) && normalize(name)!==normalize(city || "") &&
+      !/\b(?:near|opposite|beside|behind)\b/i.test(name)) {
+    const suffix = normalize(name).endsWith(" "+normalize(district)) ? city : locality;
+    const label = suffix && !normalize(name).endsWith(" "+normalize(suffix)) ? name+", "+suffix : name;
     return {kind:"Project search",label,query:label+", India"};
   }
+  if (city && normalize(locality)===normalize(city))
+    return {kind:"Location unavailable",label:city,query:""};
   return {kind:"Approximate area",label:locality,query:locality+", India"};
 }
 
