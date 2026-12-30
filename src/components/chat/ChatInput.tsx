@@ -1,4 +1,4 @@
-import { useState, KeyboardEvent } from "react";
+import { useState } from "react";
 import { Dictate } from "../Dictate";
 import { Button } from "@/components/ui/button";
 import { ArrowUp, Mic, PhoneOff } from "lucide-react";
@@ -36,27 +36,20 @@ export const ChatInput = ({
         }
     };
 
-    const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-        }
-    };
-
     const hasMessage = message.trim().length > 0;
 
     return (
         <div>
             <div className="max-w-4xl mx-auto">
-                <div className="flex flex-row gap-2 border-2 border-[#E5E7EB] bg-white rounded-full items-center px-4 py-2 shadow-sm">
+                <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="flex flex-row gap-2 border-2 border-[#E5E7EB] bg-white rounded-full items-center px-4 py-2 shadow-sm">
                     <input
                         type="text"
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
-                        onKeyPress={handleKeyPress}
+                        enterKeyHint="send" aria-label="Property request"
                         placeholder={placeholder}
                         disabled={disabled}
-                        className="h-10 bg-transparent p-2 border-none outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none flex-1 min-w-0"
+                        className="h-10 text-slate-950 bg-transparent p-2 border-none outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none flex-1 min-w-0"
                     />
                     <div className="flex justify-end gap-2">
                         <Button
@@ -68,7 +61,7 @@ export const ChatInput = ({
                             )}
                             hidden={!configured}
                             style={configured ? undefined : {display:"none"}}
-                            onClick={onMicClick}
+                            type="button" onClick={onMicClick}
                             aria-label={action}
                             title={action}
                             disabled={disabled && !micActive}
@@ -85,12 +78,12 @@ export const ChatInput = ({
                                     : "text-[#252525] bg-[#ddd] rounded-full"
                             )}
                             disabled={!hasMessage || disabled}
-                            onClick={handleSend}
+                            type="submit"
                         >
                             <ArrowUp />
                         </Button>
                     </div>
-                </div>
+                </form>
                 <div role="status" className="text-xs text-muted-foreground mt-2 text-center">
                     {!configured ? <Dictate onText={setMessage}/> : connecting ? "Connecting... Tap the red button to cancel." : isSessionActive
                         ? "Voice call live - tap the red button to hang up."

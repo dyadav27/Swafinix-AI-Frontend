@@ -60,7 +60,7 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
 
   const ranked = bestFirst ? [...results].sort((a,b) =>
     match(b,criteria).score - match(a,criteria).score || a.price - b.price) : results;
-  const query = (bhk ? bhk + " BHK " : "") + "flat for " + (mode === "buy" ? "sale" : "rent") + " in " + area + (budget ? " under INR " + budget : "");
+  const query = (bhk ? bhk + " BHK " : "") + "flat for " + (mode === "buy" ? "sale" : "rent") + " in " + area + (budget ? " under INR " + budget : "") + " " + amenities.join(" ");
   if (!text && !visible) return <Homes items={[]} list={list} lastTurn="" announce={announce}/>;
   return <section className="shrink-0 mx-auto w-full max-w-4xl max-h-[40vh] overflow-auto rounded-xl border bg-white p-3 text-sm text-slate-800">
     {ended && text && <CallReview text={text} area={area} mode={mode} bhk={bhk} budget={budget}/>}

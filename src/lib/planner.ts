@@ -1,0 +1,50 @@
+import { preferences } from "./preferences.ts";
+import { summarize } from "./summary.ts";
+
+const money = (n:number) => "\u20b9" + n.toLocaleString("en-IN");
+
+export function plan(turns:string[]) {
+  let q = preferences("");
+  let notes = "";
+  let comparison = "";
+  for (const raw of turns) {
+    const line = raw.trim();
+    comparison = "";
+    if (/^(reset|start over|new search)$/i.test(line)) {
+      q = preferences("");
+      notes = "";
+      continue;
+    }
+    if (/^compare\b/i.test(line)) {
+      const prices = line.slice(7).split(/\s+(?:and|vs\.?|with)\s+/i)
+        .map(s => Number(preferences("INR "+s.trim()).budget));
+      comparison = prices.length === 2 && prices.every(Boolean)
+        ? prices.sort((a,b)=>a-b).map(n=>{
+            const delta = n - Number(q.budget);
+            return money(n) + (!q.budget ? "" : !delta ? " meets your limit" :
+              " is "+money(Math.abs(delta))+(delta>0?" over":" under")+" budget");
+          }).join(". ")+". Difference: "+money(prices[1]-prices[0])+(q.mode==="rent"?" per month.":".")
+        : "Use two prices, for example: compare 45000 and 52000.";
+      continue;
+    }
+    const next = preferences(/^[\d,]+$/.test(line) ? "INR "+line : line);
+    if (/^[1-9]$/.test(line)) next.bhk = line;
+    if (next.mode && next.mode !== q.mode && q.mode) q.budget = "";
+    q = {area:next.area || q.area, mode:next.mode || q.mode,
+      bhk:next.bhk || q.bhk, budget:next.budget || q.budget};
+    notes += " "+line;
+  }
+  const amenities = summarize(notes).amenities;
+  const fields = [q.mode,q.bhk && q.bhk+" BHK",q.area,q.budget && money(+q.budget),...amenities].filter(Boolean);
+  const summary = fields.length ? fields.join(" / ")+". " : "";
+  const hint = !q.area ? "Which city or locality? Try Powai or Pune." :
+    !q.mode ? "Do you want to rent or buy?" :
+    !q.bhk ? "How many bedrooms? Try 2 BHK." :
+    !q.budget ? (q.mode==="rent" ? "What is your maximum monthly rent?" : "What is your total purchase budget?") :
+    (q.mode==="rent" ? "Check whether maintenance is included. Every extra "+money(1000)+" per month adds "+money(12000)+" a year." :
+    "Ask for the all-in cost including parking and registration before comparing prices.")+
+    (!amenities.length ? " Narrow results by adding parking or a lift." : " Verify amenities with the advertiser.")+
+    " To check two quotes, type compare "+Math.round(+q.budget*0.95)+" and "+Math.round(+q.budget*1.05)+".";
+  const text = [q.mode,q.bhk && q.bhk+" BHK",q.area,q.budget && "under INR "+q.budget,...amenities].filter(Boolean).join(" ");
+  return {text, reply:comparison || summary+hint};
+}

@@ -1,3 +1,4 @@
+import { plan } from "@/lib/planner";
 import { API_BASE } from "@/lib/apiBase";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,7 +8,7 @@ import { useShortlist } from "@/components/chat/Homes";
 import { PropertySearch } from "@/components/chat/PropertySearch";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { useToast } from "@/hooks/use-toast";
-import { motion, AnimatePresence } from "framer-motion";
+
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -39,7 +40,7 @@ export interface ChatSession {
 
 const ChatPage = () => {
     const [showSearch, setShowSearch] = useState(false);
-    const [demoRequest, setDemoRequest] = useState("");
+    const preview = import.meta.env.PROD && import.meta.env.VITE_TEXT_CHAT !== "true";
     const shortlist = useShortlist();
     const [callPrefix, setCallPrefix] = useState("");
     const voiceChat = useRef<string | null>(null);
@@ -94,6 +95,8 @@ const ChatPage = () => {
     };
 
     const displayMessages = getCurrentChatSession()?.messages ?? [];
+    const requests = displayMessages.filter(m => m.isUser).map(m => m.content);
+    const demoRequest = preview ? plan(requests).text : "";
     useEffect(() => {
         if (voiceChat.current !== currentChat && (connecting || isSessionActive)) endCall();
     }, [currentChat, connecting, isSessionActive, endCall]);
@@ -129,11 +132,6 @@ const ChatPage = () => {
     const sendMessage = async (content: string) => {
         if (!content.trim()) return;
 
-        if (import.meta.env.PROD && import.meta.env.VITE_TEXT_CHAT !== "true") {
-            setDemoRequest(content.trim());
-            setShowSearch(true);
-            return;
-        }
         setIsLoading(true);
 
         let chatId = currentChat;
@@ -193,6 +191,15 @@ const ChatPage = () => {
             ];
         }
 
+        if (preview) {
+            const result = plan([...requests, content]);
+            const reply = {id: crypto.randomUUID(), content: result.reply, isUser:false, timestamp:new Date()};
+            setChatSessions(updatedSessions.map(chat => chat.id === chatId
+                ? {...chat, messages:[...chat.messages, reply]} : chat));
+            setShowSearch(!!result.text);
+            setIsLoading(false);
+            return;
+        }
         setChatSessions(updatedSessions);
         setIsTyping(true);
 
@@ -294,7 +301,7 @@ const ChatPage = () => {
     return (
         <div>
             <div
-                className={`flex h-screen bg-center bg-fixed transition-all duration-500 ${currentChat ? "" : "bg-random-radial backdrop-blur-lg"
+                className={`flex h-dvh bg-center bg-fixed transition-all duration-500 ${currentChat ? "" : "bg-random-radial backdrop-blur-lg"
                     }`}
             >
                 <ChatSidebar
@@ -406,7 +413,7 @@ const ChatPage = () => {
                         </DropdownMenu>
                     </div>
 
-                    <div className="flex flex-col justify-center overflow-auto h-full bg-white/60">
+                    <div className="flex flex-col min-h-0 flex-1 overflow-hidden bg-white/60">
                         <ChatMessages
                             messages={displayMessages}
                             isLoading={isLoading}
@@ -420,40 +427,11 @@ const ChatPage = () => {
                         text={voiceTurns.map(m=>m.content).join(" ") || (showSearch ? demoRequest : "")}
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
-                    <AnimatePresence mode="wait">
-                        {(getCurrentChatSession()?.messages.length ?? 0) === 0 ? (
-                            <motion.div
-                                key="empty"
-                                initial={{ opacity: 1, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 20 }}
-                                transition={{ duration: 0.3, ease: "easeInOut" }}
-                                className={showSearch ? "flex flex-col" : "flex flex-col pb-[20rem]"}
-                            >
-                                <ChatInput
-                                    {...voiceProps}
-                                    onSendMessage={sendMessage}
-                                    disabled={isLoading}
-                                    placeholder="Try: Rent a 1 BHK in Powai under 50,000"
-                                />
-                            </motion.div>
-                        ) : (
-                            <motion.div
-                                key="filled"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 20 }}
-                                transition={{ duration: 0.3, ease: "easeInOut" }}
-                            >
-                                <ChatInput
-                                    {...voiceProps}
-                                    onSendMessage={sendMessage}
-                                    disabled={isLoading}
-                                    placeholder="Ask about real estate..."
-                                />
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                    <div className="shrink-0 px-3 py-3">
+                        {preview && <p className="text-center text-xs text-slate-600 mb-2">Guided search · Type reset to start over. Quotes are entered by you.</p>}
+                        <ChatInput {...voiceProps} onSendMessage={sendMessage} disabled={isLoading}
+                            placeholder="Try: Rent a 1 BHK in Powai under 50,000" />
+                    </div>
                 </div>
             </div>
         </div>
