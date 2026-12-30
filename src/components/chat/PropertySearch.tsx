@@ -7,7 +7,7 @@ import type { Home as Result } from "@/lib/property";
 const sites = ["housing.com", "99acres.com", "magicbricks.com", "nobroker.in"];
 
 import {features,summarize} from "@/lib/summary";
-import {localityMap,match} from "@/lib/match";
+import {localityMap,recommend} from "@/lib/match";
 import { preferences } from "@/lib/preferences";
 
 export function PropertySearch({ text, announce, list, lastTurn, visible, ended }: { ended:boolean; visible:boolean; list: ReturnType<typeof useShortlist>; lastTurn: string; text: string; announce: (message: string) => void }) {
@@ -41,12 +41,19 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("token") },
           body: JSON.stringify({ area: area.trim(), mode, bhk: bhk || null, budget: budget ? Number(budget) : null })
         });
+        if (response.status === 401) {
+          setStatus("Sign in again to search listings.");
+          return;
+        }
         if (!response.ok) throw new Error();
-        const { results: items, pages: sources = [] } = await response.json();
+        const { results: items, pages: sources = [], expanded, checkedAt } = await response.json();
         if (controller.signal.aborted) return;
         setResults(items);
         setPages(sources);
-        setStatus(items.length ? "Possible matches · Confirm price and availability with the advertiser." : "No individual prices confirmed. Check the source pages below.");
+        const time = checkedAt ? " Searched at "+new Date(checkedAt).toLocaleTimeString()+". " : "";
+        setStatus((expanded ? "Tried a second search with the same filters. " : "")+
+          (items.length ? items.length+" priced ads. Verify availability and charges with the advertiser." :
+            "No clear prices matched. Try a wider locality or remove the bedroom filter.")+time);
         if (!items.length && sources.length) announce("I found relevant property pages, but could not confirm individual prices. Open the links in chat to compare listings.");
         if (items.length) announce("I found " + items.length + " possible matches. The lowest advertised price is " +
           items[0].price + " rupees" + (mode === "rent" ? " per month" : "") + " on " + items[0].site +
@@ -58,8 +65,8 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
     return () => { clearTimeout(timer); controller.abort(); };
   }, [area, mode, bhk, budget, ready, retry, announce]);
 
-  const ranked = bestFirst ? [...results].sort((a,b) =>
-    match(b,criteria).score - match(a,criteria).score || a.price - b.price) : results;
+  const {ordered,reason} = recommend(results,criteria);
+  const ranked = bestFirst ? ordered : results;
   const query = (bhk ? bhk + " BHK " : "") + "flat for " + (mode === "buy" ? "sale" : "rent") + " in " + area + (budget ? " under INR " + budget : "") + " " + amenities.join(" ");
   if (!text && !visible) return <Homes items={[]} list={list} lastTurn="" announce={announce}/>;
   return <section className="shrink-0 mx-auto w-full max-w-4xl max-h-[40vh] overflow-auto rounded-xl border bg-white p-3 text-sm text-slate-800">
@@ -80,6 +87,11 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
         onClick={()=>setOverrides(prev=>({...prev,[name]:!amenities.includes(name)}))}>{name}</button>)}
       {area.trim() && <a className="text-teal-800 underline ml-auto" href={localityMap(area)} target="_blank" rel="noreferrer">Map of {area} ↗</a>}
     </div>
+    {ready && reason && <div role="status" className="mt-3 rounded-lg bg-teal-50 p-3 text-teal-950">
+      <strong>Best match from this search</strong>
+      <p>{reason}</p>
+      <a className="underline" href={ordered[0].url} target="_blank" rel="noreferrer">Check the source listing</a>
+    </div>}
     {results.length>0 && <div className="flex items-center justify-between mt-3 gap-3 text-xs">
       <span>Match counts equally weighted preferences supported by the listing. Missing details earn no points.</span>
       <select className="border p-2 rounded-lg" aria-label="Sort properties" value={bestFirst?"match":"price"} onChange={e=>setBestFirst(e.target.value==="match")}>
@@ -91,7 +103,7 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
     {pages.length > 0 && <div className="mt-2 text-xs">Related pages · Check individual listings and prices
       {pages.map(page => <a key={page.site} className="block py-1 text-blue-800 underline" href={page.url} target="_blank" rel="noreferrer">{page.site} · {page.title}</a>)}
     </div>}
-    {ready && <div className="mt-2 flex flex-wrap gap-3 text-xs">Search via Google
+    {ready && !results.length && <div className="mt-2 flex flex-wrap gap-3 text-xs">Search via Google
       {sites.map(site => <a className="underline" key={site} target="_blank" rel="noreferrer"
         href={"https://www.google.com/search?q=" + encodeURIComponent("site:" + site + " " + query)}>{site}</a>)}</div>}
   </section>;

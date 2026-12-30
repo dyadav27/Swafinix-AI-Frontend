@@ -122,7 +122,7 @@ export function Homes({items,list,lastTurn,announce,criteria}:{criteria?:Criteri
   </div>;
   const values = chosen.map(h=>({Price:amount(h), Area:h.area, ...(criteria && items.length && chosen.every(c=>items.some(i=>keyOf(i)===keyOf(c))) ? {Match: match(h,criteria).score+"%"} : {}), ...facts(h),Source:h.site}));
   return <>
-    {items.length>0 && <><p className="mt-2 text-xs">Try “Compare the first two” or “Save the second property”.</p>
+    {items.length>0 && <><p className="mt-2 text-xs">Select two to five listings to compare, or save a home to your shortlist.</p>
       {controls}<div className="grid gap-3 md:grid-cols-2">{items.map(card)}</div></>}
     <dialog ref={dialog} onCancel={()=>open(null)} className="m-auto w-[94vw] max-w-4xl max-h-[75vh] overflow-auto rounded-2xl p-5 text-slate-800 backdrop:bg-slate-900/40">
       <div className="flex items-center justify-between"><h2 className="font-semibold text-lg">{panel==="saved"?"Saved homes":panel==="view"?"Property details":"Compare homes"}</h2>

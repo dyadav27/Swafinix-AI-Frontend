@@ -14,6 +14,7 @@ export default function SimulateLeadSection() {
     <div className="rounded-3xl bg-slate-950 p-6 md:p-10 text-white">
       <h2 className="text-2xl font-semibold">Try a sample search</h2>
       <p className="mt-2 text-sm text-slate-300">Type a request or choose an example. Check the detected preferences before opening a Google search.</p>
+      {import.meta.env.VITE_LISTING_SEARCH === "true" && <a href="/chatpage" className="inline-block mt-4 mb-2 rounded-full bg-teal-200 text-slate-950 font-semibold px-4 py-2">Find and rank listings in chat (sign-in required)</a>}
       <Dictate onText={setText}/>
       <form className="flex items-center gap-2" onSubmit={e=>{e.preventDefault();respond(plan([text]).reply)}}>
       <input aria-label="Sample property request" className="my-5 min-w-0 flex-1 rounded-xl bg-white text-slate-950 p-4" value={text} onChange={e=>setText(e.target.value)}/>
@@ -26,7 +27,7 @@ export default function SimulateLeadSection() {
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
         {examples.map((sample,i)=><button key={sample} className="rounded-full border border-slate-500 px-3 py-2" onClick={()=>setText(sample)}>{["Ghatkopar","Powai","Pune"][i]}</button>)}
-        {query.area && <a target="_blank" rel="noreferrer" href={"https://www.google.com/search?q="+encodeURIComponent(terms+" India")} className="rounded-full bg-white px-4 py-2 text-slate-950 md:ml-auto">Search listings →</a>}
+        {query.area && <a target="_blank" rel="noreferrer" href={"https://www.google.com/search?q="+encodeURIComponent(terms+" India")} className="rounded-full bg-white px-4 py-2 text-slate-950 md:ml-auto">Search Google →</a>}
       </div>
     </div>
   </section>;

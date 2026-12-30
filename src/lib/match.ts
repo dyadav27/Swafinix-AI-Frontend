@@ -36,3 +36,24 @@ export function match(home:Home, query:Criteria) {
 export function localityMap(area:string) {
   return "https://www.openstreetmap.org/search?query=" + encodeURIComponent(area.trim() + ", India");
 }
+
+export function recommend(items:Home[], criteria:Criteria) {
+  const scored = items.map(home=>({home,fit:match(home,criteria)}));
+  scored.sort((a,b)=>b.fit.score-a.fit.score ||
+    a.fit.no.length-b.fit.no.length || a.home.price-b.home.price);
+  const best = scored[0];
+  if (!best) return {ordered:[], reason:""};
+  const {home,fit} = best;
+  const rupees = (n:number)=>"\u20b9"+n.toLocaleString("en-IN");
+  const saving = Number(criteria.budget)-home.price;
+  const cheapest = Math.min(...items.map(item=>item.price));
+  const reason = [
+    home.site+" at "+rupees(home.price)+(home.mode==="rent"?" per month.":"."),
+    fit.yes.length ? "Matches: "+fit.yes.join(", ")+".":"",
+    criteria.budget && saving>0 ? rupees(saving)+" below your limit.":"",
+    home.price>cheapest ? "The cheapest option costs "+rupees(home.price-cheapest)+" less.":"",
+    fit.no.length ? "Missing: "+fit.no.join(", ")+".":"",
+    fit.unknown.length ? "Check with the advertiser: "+fit.unknown.join(", ")+".":""
+  ].filter(Boolean).join(" ");
+  return {ordered:scored.map(entry=>entry.home),reason};
+}

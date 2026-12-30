@@ -19,3 +19,13 @@ assert.match(plan([...turns,"compare 45k and 52k"]).reply,/2,000 over/);
 assert.equal(plan([...turns,"compare 45k and 52k"]).text,plan(turns).text);
 assert.equal(plan([...turns,"buy in Pune"]).text,"buy 2 BHK Pune");
 assert.equal(plan([...turns,"reset"]).text,"");
+
+import {recommend} from "../src/lib/match.ts";
+const basic={...home,price:11000000,site:"a",detail:"No parking."};
+const better={...home,site:"b",detail:"Parking available."};
+const ranked=recommend([basic,better],{...q,amenities:["Parking"]});
+assert.equal(ranked.ordered[0].site,"b");
+assert.match(ranked.reason,/cheapest option/);
+assert.match(ranked.reason,/below your limit/);
+assert.equal(recommend([] ,q).reason,"");
+console.log("PASS ranking, tradeoffs and empty results");

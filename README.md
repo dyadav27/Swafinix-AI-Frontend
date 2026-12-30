@@ -4,7 +4,7 @@ Describe a home in everyday language, review the filters and compare advertised 
 
 ## [Open the free demo](https://swafinix-homes.onrender.com/)
 
-Try an editable property request, browser dictation where available and outgoing Google search links. The hosted preview does not use billable AI services. For a provider-connected production build, configure the corresponding backend credentials and enable VITE_TEXT_CHAT=true and VITE_LISTING_SEARCH=true independently. Vapi calls require separate voice settings.
+Try an editable property request, browser dictation where available and outgoing Google search links. Signed-in chat searches four property sites through the backend using Tavily credits. It retries once for sparse results and caches searches for ten minutes. Ranking counts supported preferences equally, then prefers fewer conflicts and lower price. Availability is unverified. Text prompts use rules by default. For a provider-connected production build, configure the corresponding backend credentials and enable VITE_TEXT_CHAT=true and VITE_LISTING_SEARCH=true independently. Vapi calls require separate voice settings.
 
 ## Try it
 
