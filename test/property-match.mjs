@@ -103,3 +103,8 @@ assert.match(advise("Price.","first two",set),/20,000/);
 assert.match(advise("commute","first two",set,null,{minutes:[45,20],days:20,place:"BKC"}),/16.7 hours/);
 assert.match(advise("risks","#1",set),/median/);
 console.log("PASS constrained AI actions and commute comparison");
+
+import {explicitAction} from "../src/lib/advisor.ts";
+assert.equal(explicitAction("What should I look out for before visiting these homes?"),"risks");
+assert.equal(explicitAction("How can I spend less?"),"price");
+assert.equal(explicitAction("Localities"),"locality");

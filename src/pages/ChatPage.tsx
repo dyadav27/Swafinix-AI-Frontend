@@ -1,5 +1,5 @@
 import {useDeviceAdvisor} from "@/hooks/useDeviceAdvisor";
-import {modelPrompt,advise,type Travel} from "@/lib/advisor";
+import {explicitAction,modelPrompt,advise,type Travel} from "@/lib/advisor";
 import type {Home} from "@/lib/property";
 import type {Criteria} from "@/lib/match";
 import {chatHistory,signOut} from "@/lib/history";
@@ -218,13 +218,11 @@ const ChatPage = () => {
             const homes=sameSearch ? known?.items || [] : [];
             const followUp=/\b(compare|which|why|recommend|best|safer|risk|flags?|cheapest|better|worth|advise|suggest|should|choose|explain|tradeoff)\b/i.test(content);
             const quoted=/^compare\s+(?:rs\.?\s*)?[\d,]{4,}/i.test(content);
-            const direct=/\b(cheapest|lower rent|lowest price|save money|spend less|price gap)\b/i.test(content)?"price":
-                /\b(commute|journey|travel time|fastest)\b/i.test(content)?"commute":
-                /\b(risks?|flags?|warnings?|fees|brokerage)\b/i.test(content)?"risks":
-                /\b(localities|neighbourhoods?|neighborhoods?)\b/i.test(content)?"locality":"";
+            const direct=explicitAction(content);
+            if(direct && !homes.length && sameSearch) reply.content="I need priced listings for this analysis. Wait for the search to finish or adjust your filters.";
             if ((followUp || direct) && !quoted && homes.length)
                 reply.content=advise(direct||"match",content,homes,known?.criteria,travel.current);
-            const useModel=device.state==="ready" && !quoted;
+            const useModel=device.state==="ready" && !quoted && !direct;
             if(useModel && !homes.length && result.text && !sameSearch)
                 reply.content+=" Once results appear, ask me which home to choose.";
             setChatSessions(updatedSessions.map(chat => chat.id === chatId
@@ -235,7 +233,7 @@ const ChatPage = () => {
                 const commute=travel.current;
                 const action=await device.ask(modelPrompt(content));
                 const answer=advise(action,content,homes,known?.criteria,commute);
-                if(answer && (!direct || action.toLowerCase().includes(direct))) {
+                if(answer) {
                     setChatSessions(prev=>prev.map(chat=>chat.id!==chatId ? chat : {
                         ...chat,messages:chat.messages.map(m=>m.id===reply.id ? {...m,
                         content:"On-device AI selected the analysis. Figures from displayed ads and your inputs.\n\n"+answer} : m)
@@ -475,6 +473,11 @@ const ChatPage = () => {
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
                     <div className="shrink-0 px-3 py-3">
+                        {preview && showSearch && demoRequest && <div className="flex gap-2 justify-center flex-wrap mb-2 text-xs">
+                          {["Lowest price","Commute","Risks","Localities","Best match"].map(label=>
+                            <button key={label} className="rounded-full border bg-white px-2 py-1 text-teal-900 hover:bg-teal-50" disabled={isLoading || connecting || isSessionActive}
+                              onClick={()=>sendMessage(label)}>{label}</button>)}
+                        </div>}
                         {storageError && <p role="alert" className="text-center text-sm text-red-800">Chat history unavailable. Check your browser storage.</p>}
                         {preview && <p className="text-center text-xs text-slate-600 mb-2">Chats stay in this browser after sign-out. Type reset to clear search filters.</p>}
                         <div className="text-xs text-center mb-2 text-teal-900">

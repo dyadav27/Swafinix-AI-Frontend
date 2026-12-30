@@ -102,3 +102,12 @@ export function neighbourhoods(items:Home[]) {
   }
   return [...groups.values()].sort((a,b)=>a.low-b.low);
 }
+
+export function explicitAction(text:string) {
+  if (/\b(risks?|flags?|warnings?|fees|brokerage|look out for|before (?:a |the )?visit(?:ing)?|watch out|verify|suspicious|hidden charges)\b/i.test(text)) return "risks";
+  if (/\b(commute|journey|travel time|fastest)\b/i.test(text)) return "commute";
+  if (/\b(cheapest|lower rent|lowest price|save money|spend less|least expensive)\b/i.test(text)) return "price";
+  if (/\b(localities|neighbourhoods?|neighborhoods?)\b/i.test(text)) return "locality";
+  if (/^best match$/i.test(text)) return "match";
+  return "";
+}
