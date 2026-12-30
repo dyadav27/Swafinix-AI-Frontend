@@ -1,3 +1,7 @@
+import {useDeviceAdvisor} from "@/hooks/useDeviceAdvisor";
+import {modelPrompt,compareAds,checks} from "@/lib/advisor";
+import type {Home} from "@/lib/property";
+import type {Criteria} from "@/lib/match";
 import {chatHistory,signOut} from "@/lib/history";
 import { plan } from "@/lib/planner";
 import { API_BASE } from "@/lib/apiBase";
@@ -40,6 +44,8 @@ export interface ChatSession {
 }
 
 const ChatPage = () => {
+    const device=useDeviceAdvisor();
+    const listingContext=useRef<{items:Home[],criteria:Criteria}>();
     const [showSearch, setShowSearch] = useState(false);
     const preview = import.meta.env.PROD && import.meta.env.VITE_TEXT_CHAT !== "true";
     const shortlist = useShortlist();
@@ -106,7 +112,8 @@ const ChatPage = () => {
 
     const displayMessages = getCurrentChatSession()?.messages ?? [];
     const requests = displayMessages.filter(m => m.isUser).map(m => m.content);
-    const demoRequest = preview ? plan(requests).text : "";
+    const currentPlan=plan(requests);
+    const demoRequest = preview ? currentPlan.text : "";
     useEffect(() => {
         if (voiceChat.current !== currentChat && (connecting || isSessionActive)) endCall();
     }, [currentChat, connecting, isSessionActive, endCall]);
@@ -205,9 +212,31 @@ const ChatPage = () => {
         if (preview) {
             const result = plan([...requests, content]);
             const reply = {id: crypto.randomUUID(), content: result.reply, isUser:false, timestamp:new Date()};
+            const known=listingContext.current;
+            const sameSearch=result.text===demoRequest && showSearch;
+            const homes=sameSearch ? known?.items || [] : [];
+            const followUp=/\b(compare|which|why|recommend|best|safer|risk|flags?|cheapest|better|worth|advise|suggest|should|choose|explain|tradeoff)\b/i.test(content);
+            const quoted=/^compare\s+(?:rs\.?\s*)?[\d,]{4,}/i.test(content);
+            if (followUp && !quoted && homes.length) {
+                const pair=homes.slice(0,2);
+                reply.content=pair.length>1 ? compareAds(pair,known?.criteria) : "For #1, "+checks(pair[0],homes).join(" ");
+                if (pair.length===2) reply.content="First two displayed ads: "+reply.content;
+            }
+            const useModel=device.state==="ready" && !quoted && !/^(reset|start over|new search)$/i.test(content);
+            if(useModel && !homes.length && result.text && !sameSearch)
+                reply.content+=" Once results appear, ask me which home to choose.";
             setChatSessions(updatedSessions.map(chat => chat.id === chatId
                 ? {...chat, title:newChatCreated ? content.slice(0,55) : chat.title, messages:[...chat.messages, reply]} : chat));
             setShowSearch(!!result.text);
+            if (useModel && (homes.length || !result.text || sameSearch || !/\b(?:buy|rent)\b/.test(result.text))) {
+                setIsTyping(true);
+                const answer=await device.ask(modelPrompt(content,result.text+(result.destination?" | commute to "+result.destination:""),homes,known?.criteria));
+                if(answer.trim()) setChatSessions(prev=>prev.map(chat=>chat.id!==chatId ? chat : {
+                    ...chat,messages:chat.messages.map(m=>m.id===reply.id ? {...m,
+                    content:(followUp && homes.length ? reply.content+"\\n\\n" : "")+"On-device AI (verify details)\\n"+answer.trim().slice(0,1200)} : m)
+                }));
+                setIsTyping(false);
+            }
             setIsLoading(false);
             return;
         }
@@ -435,13 +464,18 @@ const ChatPage = () => {
                         />
                     </div>
 
-                    <PropertySearch key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
+                    <PropertySearch destination={currentPlan.destination} report={(items,criteria)=>{listingContext.current={items,criteria};}} key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
                         text={voiceTurns.map(m=>m.content).join(" ") || (showSearch ? demoRequest : "")}
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
                     <div className="shrink-0 px-3 py-3">
                         {storageError && <p role="alert" className="text-center text-sm text-red-800">Chat history unavailable. Check your browser storage.</p>}
                         {preview && <p className="text-center text-xs text-slate-600 mb-2">Chats stay in this browser after sign-out. Type reset to clear search filters.</p>}
+                        <div className="text-xs text-center mb-2 text-teal-900">
+                            {device.state==="ready" || device.state.startsWith("Loading") ?
+                              <button className="underline" onClick={()=>device.stop()}>{device.state==="ready"?"On-device AI on · Turn off":device.state+" · Cancel"}</button> :
+                              <button className="underline" onClick={device.enable}>{device.state==="failed"?"AI unavailable. Retry · ":""}{device.installed?"Enable built-in AI":"Enable local AI · ~520 MB model from Hugging Face"}</button>}
+                        </div>
                         <ChatInput {...voiceProps} onSendMessage={sendMessage} disabled={isLoading}
                             placeholder="Try: Rent a 1 BHK in Powai under 50,000" />
                     </div>

@@ -5,6 +5,7 @@ const money = (n:number) => "\u20b9" + n.toLocaleString("en-IN");
 
 export function plan(turns:string[]) {
   let q = preferences("");
+  let destination = "";
   let notes = "";
   let comparison = "";
   for (const raw of turns) {
@@ -13,6 +14,7 @@ export function plan(turns:string[]) {
     if (/^(reset|start over|new search)$/i.test(line)) {
       q = preferences("");
       notes = "";
+      destination = "";
       continue;
     }
     if (/^compare\b/i.test(line)) {
@@ -27,7 +29,10 @@ export function plan(turns:string[]) {
         : "Use two prices, for example: compare 45000 and 52000.";
       continue;
     }
-    const next = preferences(/^[\d,]+$/.test(line) ? "INR "+line : line);
+    const commute = line.match(/\b(?:work(?:ing)? (?:in|at)|office (?:is )?(?:in|at)|commute to)\s+([a-z0-9 .&-]{2,64}?)(?=,|[?!.]?$|\s+(?:and|but|under|with|near|for|want|need|looking)\b)/i);
+    if (commute) destination=commute[1].trim();
+    const searchLine=line.replace(commute?.[0] || "","").replace(/\b(?:earn|income|salary)(?: is| of)?\s*(?:rs\.?|inr|\u20b9)?\s*[\d,.]+\s*(?:k|lakhs?|lacs?|crores?)?\b/gi,"");
+    const next = preferences(/^[\d,]+$/.test(line) ? "INR "+line : searchLine);
     if (/^[1-9]$/.test(line)) next.bhk = line;
     if (next.mode && next.mode !== q.mode && q.mode) q.budget = "";
     q = {area:next.area || q.area, mode:next.mode || q.mode,
@@ -46,5 +51,6 @@ export function plan(turns:string[]) {
     (!amenities.length ? " Narrow results by adding parking or a lift." : " Verify amenities with the advertiser.")+
     " To check two quotes, type compare "+Math.round(+q.budget*0.95)+" and "+Math.round(+q.budget*1.05)+".";
   const text = [q.mode,q.bhk && q.bhk+" BHK",q.area,q.budget && "under INR "+q.budget,...amenities].filter(Boolean).join(" ");
-  return {text, reply:comparison || summary+hint};
+  const guidance=destination ? "Commute to "+destination+". " : "";
+  return {text,destination, reply:comparison || guidance+summary+hint};
 }

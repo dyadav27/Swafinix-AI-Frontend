@@ -44,3 +44,9 @@ Each stated preference receives equal weight. Unknown details earn no points and
 ## Credits
 
 Swafinix began as a collaborative real estate AI hackathon project. Contributors across the original repositories include [sarangpatil2905](https://github.com/sarangpatil2905), [PrathamShid07](https://github.com/PrathamShid07), [dyadav27](https://github.com/dyadav27) and NightSlayer7852. This public edition starts with a fresh history and retains the team's attribution. It contains no production data or deployment credentials.
+
+## On-device property advisor
+
+In signed-in chat, enable local AI to use a browser language model if already available or download quantized Qwen2.5-0.5B-Instruct from Hugging Face (roughly 520 MB plus runtime) in a web worker. Device memory, WebAssembly support and access to the model host are required. Turn it off to stop the worker. Model output can be inaccurate. Always check the advertiser.
+
+Run a search such as "Rent a 2 BHK in Powai under 80000, I work in BKC". Once results arrive ask "Which should I choose?" The advisor receives up to four displayed ads as structured evidence. Without AI, rule-based summaries, comparison, and snippet checks still run. Enter route times from Maps to compare commuting hours, based on the selected days per month. The app does not retrieve live traffic. The backend still sends property search criteria to Tavily. Local history remains in this browser.

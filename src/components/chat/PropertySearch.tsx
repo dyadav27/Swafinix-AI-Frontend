@@ -7,10 +7,10 @@ import type { Home as Result } from "@/lib/property";
 const sites = ["housing.com", "99acres.com", "magicbricks.com", "nobroker.in"];
 
 import {features,summarize} from "@/lib/summary";
-import {recommend} from "@/lib/match";
+import {recommend,type Criteria} from "@/lib/match";
 import { preferences } from "@/lib/preferences";
 
-export function PropertySearch({ text, announce, list, lastTurn, visible, ended }: { ended:boolean; visible:boolean; list: ReturnType<typeof useShortlist>; lastTurn: string; text: string; announce: (message: string) => void }) {
+export function PropertySearch({ text, announce, list, lastTurn, visible, ended, report, destination }: { destination:string; report:(items:Result[],criteria:Criteria)=>void;  ended:boolean; visible:boolean; list: ReturnType<typeof useShortlist>; lastTurn: string; text: string; announce: (message: string) => void }) {
   const [manual, edit] = useState<Partial<ReturnType<typeof preferences>>>({});
   const {area, mode, bhk, budget} = {...preferences(text), ...manual};
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -67,6 +67,7 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
 
   const {ordered,reason} = recommend(results,criteria);
   const ranked = bestFirst ? ordered : results;
+  useEffect(()=>{ report(ready?ranked:[],criteria); });
   const query = (bhk ? bhk + " BHK " : "") + "flat for " + (mode === "buy" ? "sale" : "rent") + " in " + area + (budget ? " under INR " + budget : "") + " " + amenities.join(" ");
   if (!text && !visible) return <Homes items={[]} list={list} lastTurn="" announce={announce}/>;
   return <section className="shrink-0 mx-auto w-full max-w-4xl max-h-[40vh] overflow-auto rounded-xl border bg-white p-3 text-sm text-slate-800">
@@ -98,7 +99,7 @@ export function PropertySearch({ text, announce, list, lastTurn, visible, ended 
       </select>
     </div>}
     <p role="status" className="mt-2 text-xs">{status || "Say a location and buy or rent to search. Bedrooms and budget are optional."}</p>
-    <Homes criteria={criteria} items={ready ? ranked : []} list={list} lastTurn={lastTurn} announce={announce}/>
+    <Homes destination={destination} criteria={criteria} items={ready ? ranked : []} list={list} lastTurn={lastTurn} announce={announce}/>
     {pages.length > 0 && <div className="mt-2 text-xs">Related pages · Check individual listings and prices
       {pages.map(page => <a key={page.site} className="block py-1 text-blue-800 underline" href={page.url} target="_blank" rel="noreferrer">{page.site} · {page.title}</a>)}
     </div>}

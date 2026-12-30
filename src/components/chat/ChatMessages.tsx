@@ -60,7 +60,7 @@ export const ChatMessages = forwardRef<HTMLDivElement, ChatMessagesProps>(
                                                 : 'bg-transparent text-[#111827] rounded-2xl'
                                         )}
                                     >
-                                        <div className="whitespace-pre-wrap break-words"><ReactMarkdown>{message.content}</ReactMarkdown></div>
+                                        <div className="whitespace-pre-wrap break-words"><ReactMarkdown disallowedElements={["img","a"]} unwrapDisallowed>{message.content}</ReactMarkdown></div>
                                     </div>
                                     {!message.isUser && <ChatResponse />}
                                 </div>
