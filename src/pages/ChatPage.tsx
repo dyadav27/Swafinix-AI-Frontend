@@ -1,5 +1,5 @@
 import {useDeviceAdvisor} from "@/hooks/useDeviceAdvisor";
-import {modelPrompt,compareAds,checks} from "@/lib/advisor";
+import {modelPrompt,advise,type Travel} from "@/lib/advisor";
 import type {Home} from "@/lib/property";
 import type {Criteria} from "@/lib/match";
 import {chatHistory,signOut} from "@/lib/history";
@@ -44,6 +44,7 @@ export interface ChatSession {
 }
 
 const ChatPage = () => {
+    const travel=useRef<Travel>();
     const device=useDeviceAdvisor();
     const listingContext=useRef<{items:Home[],criteria:Criteria}>();
     const [showSearch, setShowSearch] = useState(false);
@@ -217,24 +218,29 @@ const ChatPage = () => {
             const homes=sameSearch ? known?.items || [] : [];
             const followUp=/\b(compare|which|why|recommend|best|safer|risk|flags?|cheapest|better|worth|advise|suggest|should|choose|explain|tradeoff)\b/i.test(content);
             const quoted=/^compare\s+(?:rs\.?\s*)?[\d,]{4,}/i.test(content);
-            if (followUp && !quoted && homes.length) {
-                const pair=homes.slice(0,2);
-                reply.content=pair.length>1 ? compareAds(pair,known?.criteria) : "For #1, "+checks(pair[0],homes).join(" ");
-                if (pair.length===2) reply.content="First two displayed ads: "+reply.content;
-            }
-            const useModel=device.state==="ready" && !quoted && !/^(reset|start over|new search)$/i.test(content);
+            const direct=/\b(cheapest|lower rent|lowest price|save money|price gap)\b/i.test(content)?"price":
+                /\b(commute|journey|travel time|fastest)\b/i.test(content)?"commute":
+                /\b(risks?|flags?|warnings?|fees|brokerage)\b/i.test(content)?"risks":
+                /\b(localities|neighbourhoods?|neighborhoods?)\b/i.test(content)?"locality":"";
+            if ((followUp || direct) && !quoted && homes.length)
+                reply.content=advise(direct||"match",content,homes,known?.criteria,travel.current);
+            const useModel=device.state==="ready" && !quoted;
             if(useModel && !homes.length && result.text && !sameSearch)
                 reply.content+=" Once results appear, ask me which home to choose.";
             setChatSessions(updatedSessions.map(chat => chat.id === chatId
                 ? {...chat, title:newChatCreated ? content.slice(0,55) : chat.title, messages:[...chat.messages, reply]} : chat));
             setShowSearch(!!result.text);
-            if (useModel && (homes.length || !result.text || sameSearch || !/\b(?:buy|rent)\b/.test(result.text))) {
+            if (useModel && homes.length) {
                 setIsTyping(true);
-                const answer=await device.ask(modelPrompt(content,result.text+(result.destination?" | commute to "+result.destination:""),homes,known?.criteria));
-                if(answer.trim()) setChatSessions(prev=>prev.map(chat=>chat.id!==chatId ? chat : {
-                    ...chat,messages:chat.messages.map(m=>m.id===reply.id ? {...m,
-                    content:(followUp && homes.length ? reply.content+"\\n\\n" : "")+"On-device AI (verify details)\\n"+answer.trim().slice(0,1200)} : m)
-                }));
+                const commute=travel.current;
+                const action=await device.ask(modelPrompt(content));
+                const answer=advise(action,content,homes,known?.criteria,commute);
+                if(answer && (!direct || action.toLowerCase().includes(direct))) {
+                    setChatSessions(prev=>prev.map(chat=>chat.id!==chatId ? chat : {
+                        ...chat,messages:chat.messages.map(m=>m.id===reply.id ? {...m,
+                        content:"On-device AI selected the analysis. Figures from displayed ads and your inputs.\n\n"+answer} : m)
+                    }));
+                }
                 setIsTyping(false);
             }
             setIsLoading(false);
@@ -464,7 +470,7 @@ const ChatPage = () => {
                         />
                     </div>
 
-                    <PropertySearch destination={currentPlan.destination} report={(items,criteria)=>{listingContext.current={items,criteria};}} key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
+                    <PropertySearch onTravel={info=>{travel.current=info;}} destination={currentPlan.destination} report={(items,criteria)=>{listingContext.current={items,criteria};}} key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
                         text={voiceTurns.map(m=>m.content).join(" ") || (showSearch ? demoRequest : "")}
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />

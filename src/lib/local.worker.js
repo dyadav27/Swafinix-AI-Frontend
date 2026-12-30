@@ -14,7 +14,7 @@ self.onmessage=async ({data})=>{
       self.postMessage({ready:true});
       return;
     }
-    const result=await model([{role:"user",content:data}],{max_new_tokens:128,do_sample:false});
+    const result=await model([{role:"user",content:data}],{max_new_tokens:6,do_sample:false});
     self.postMessage({text:result[0].generated_text.at(-1).content});
   } catch { self.postMessage({error:true}); }
 };

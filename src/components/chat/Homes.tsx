@@ -1,4 +1,4 @@
-import {checks,compareAds,commuteHours,directions,money,neighbourhoods} from "@/lib/advisor";
+import {checks,compareAds,commuteHours,directions,money,neighbourhoods,type Travel} from "@/lib/advisor";
 import {locationFor, mapsLink} from "@/lib/location";
 import { useEffect, useRef, useState } from "react";
 import { match, type Criteria } from "@/lib/match";
@@ -73,11 +73,12 @@ function PropertyMap({home}:{home:Home}) {
   </div>;
 }
 
-export function Homes({items,list,lastTurn,announce,criteria,destination=""}:{destination?:string;criteria?:Criteria;items:Home[];list:List;lastTurn:string;announce:(s:string)=>void}) {
+export function Homes({items,list,lastTurn,announce,criteria,destination="",onTravel}:{onTravel?:(travel:Travel)=>void;destination?:string;criteria?:Criteria;items:Home[];list:List;lastTurn:string;announce:(s:string)=>void}) {
   const [workplace,setWorkplace]=useState(destination);
   useEffect(()=>setWorkplace(destination),[destination]);
   const [days,setDays]=useState(20);
   const [times,setTimes]=useState<Record<string,string>>({});
+  useEffect(()=>{onTravel?.({days,place:workplace,minutes:items.map(h=>Number(times[JSON.stringify([workplace,keyOf(h)])]))});});
   const route=(home:Home)=>{
     const id=JSON.stringify([workplace,keyOf(home)]);
     const transit=directions(home,workplace,"transit");
