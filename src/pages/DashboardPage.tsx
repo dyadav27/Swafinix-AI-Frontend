@@ -1,3 +1,4 @@
+import {signOut} from "@/lib/history";
 import { API_BASE } from "@/lib/apiBase";
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { FiPlus, FiFilter, FiSettings } from 'react-icons/fi';
@@ -180,7 +181,7 @@ const Dashboard: React.FC = () => {
                     <button
                         className="bg-transparent border border-gray-300 text-gray-600 px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors duration-200"
                         onClick={() => {
-                            localStorage.clear();
+                            signOut(localStorage);
                             navigate('/');
                         }}
                         aria-label="Logout"

@@ -58,3 +58,24 @@ assert.equal(sale("1 BHK flat for sale in Palghar Naigaon East Mumbai").label,"P
 console.log("PASS city-wide search, society descriptions and no city-only map");
 
 assert.equal(sale("Situated in the prime location of Powai, the 1 BHK flat is currently available on sale.Located in Lake Side Cooperative Housing Society, this flat is equipped with premium facilities.","Powai").label,"Lake Side Cooperative Housing Society, Powai, Mumbai");
+
+import {chatHistory,signOut} from "../src/lib/history.ts";
+const db=new Map([["token","session"],["user","a"]]);
+const storage={get length(){return db.size},key:i=>[...db.keys()][i],getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
+const chat={id:"one",title:"Powai",lastUpdated:new Date(),messages:[{content:"2 BHK",timestamp:new Date()}]};
+const first=chatHistory(storage,"a");
+first.write([chat],"one");
+const reload=chatHistory(storage,"a").read();
+assert.equal(reload.current,"one");
+assert.ok(reload.sessions[0].messages[0].timestamp instanceof Date);
+signOut(storage);
+assert.equal(db.has("token"),false);
+assert.equal(db.has("user"),false);
+assert.equal(chatHistory(storage,"b").read().sessions.length,0);
+const again=chatHistory(storage,"a");
+assert.equal(again.read().sessions[0].messages[0].content,"2 BHK");
+again.write([{...chat,title:"Renamed"}],"one");
+assert.equal(chatHistory(storage,"a").read().sessions[0].title,"Renamed");
+again.write([],null);
+assert.equal(chatHistory(storage,"a").read().sessions.length,0);
+console.log("PASS refresh, sign-out, account isolation, rename and deletion");

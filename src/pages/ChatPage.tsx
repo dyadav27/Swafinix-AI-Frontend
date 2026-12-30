@@ -1,3 +1,4 @@
+import {chatHistory,signOut} from "@/lib/history";
 import { plan } from "@/lib/planner";
 import { API_BASE } from "@/lib/apiBase";
 import { useState, useEffect, useRef } from "react";
@@ -60,6 +61,8 @@ const ChatPage = () => {
         baseUrl: import.meta.env.VITE_VAPI_BASE_URL,
     });
 
+    const historyStore = useRef<ReturnType<typeof chatHistory> | null>(null);
+    const [storageError, setStorageError] = useState(false);
     // Load user and chats once
     useEffect(() => {
         const userData = localStorage.getItem("user");
@@ -68,23 +71,30 @@ const ChatPage = () => {
             setTimeout(() => navigate("/login"), 0);
             return;
         }
-        setUser(JSON.parse(userData));
-
-        const savedChats = localStorage.getItem("chatSessions");
-        if (savedChats) {
-            const parsed = JSON.parse(savedChats);
-            setChatSessions(
-                parsed.map((chat: any) => ({
-                    ...chat,
-                    messages: chat.messages.map((msg: any) => ({
-                        ...msg,
-                        timestamp: new Date(msg.timestamp),
-                    })),
-                    lastUpdated: new Date(chat.lastUpdated),
-                }))
-            );
-        }
+        const account = JSON.parse(userData);
+        setUser(account);
+        try {
+            const store = chatHistory(localStorage, account.id);
+            const saved = store.read();
+            historyStore.current = store;
+            setChatSessions(saved.sessions);
+            setCurrentChat(saved.current);
+        } catch { setStorageError(true); }
+        const onAccountChange = (event:StorageEvent) => {
+            if (event.key === "user" || event.key === "token" || event.key === null)
+                window.location.reload();
+        };
+        window.addEventListener("storage",onAccountChange);
+        return () => window.removeEventListener("storage",onAccountChange);
     }, []);
+
+    useEffect(() => {
+        if (!user || !historyStore.current) return;
+        try {
+            historyStore.current.write(chatSessions,currentChat);
+            setStorageError(false);
+        } catch { setStorageError(true); }
+    }, [user,chatSessions,currentChat]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -120,6 +130,7 @@ const ChatPage = () => {
     };
 
     const onDeleteChat = (id: string) => {
+        if (currentChat===id) setShowSearch(false);
         setChatSessions((prev) => prev.filter((chat) => chat.id !== id));
         if (currentChat === id) {
             const firstChat = chatSessions.find((chat) => chat.id !== id);
@@ -195,7 +206,7 @@ const ChatPage = () => {
             const result = plan([...requests, content]);
             const reply = {id: crypto.randomUUID(), content: result.reply, isUser:false, timestamp:new Date()};
             setChatSessions(updatedSessions.map(chat => chat.id === chatId
-                ? {...chat, messages:[...chat.messages, reply]} : chat));
+                ? {...chat, title:newChatCreated ? content.slice(0,55) : chat.title, messages:[...chat.messages, reply]} : chat));
             setShowSearch(!!result.text);
             setIsLoading(false);
             return;
@@ -307,8 +318,9 @@ const ChatPage = () => {
                 <ChatSidebar
                     chatSessions={chatSessions}
                     currentChat={currentChat}
-                    onSelectChat={setCurrentChat}
+                    onSelectChat={id=>{setShowSearch(false);setCurrentChat(id);}}
                     onNewChat={() => {
+                        setShowSearch(false);
                         const newChat = {
                             id: Date.now().toString(),
                             title:
@@ -343,7 +355,7 @@ const ChatPage = () => {
                     }}
                     user={user}
                     onLogout={() => {
-                        localStorage.clear();
+                        signOut(localStorage);
                         navigate("/");
                     }}
                 />
@@ -428,7 +440,8 @@ const ChatPage = () => {
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
                     <div className="shrink-0 px-3 py-3">
-                        {preview && <p className="text-center text-xs text-slate-600 mb-2">Guided search. Type reset to start over. Quotes are entered by you.</p>}
+                        {storageError && <p role="alert" className="text-center text-sm text-red-800">Chat history unavailable. Check your browser storage.</p>}
+                        {preview && <p className="text-center text-xs text-slate-600 mb-2">Chats stay in this browser after sign-out. Type reset to clear search filters.</p>}
                         <ChatInput {...voiceProps} onSendMessage={sendMessage} disabled={isLoading}
                             placeholder="Try: Rent a 1 BHK in Powai under 50,000" />
                     </div>
