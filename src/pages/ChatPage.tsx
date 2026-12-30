@@ -428,7 +428,7 @@ const ChatPage = () => {
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
                     <div className="shrink-0 px-3 py-3">
-                        {preview && <p className="text-center text-xs text-slate-600 mb-2">Guided search · Type reset to start over. Quotes are entered by you.</p>}
+                        {preview && <p className="text-center text-xs text-slate-600 mb-2">Guided search. Type reset to start over. Quotes are entered by you.</p>}
                         <ChatInput {...voiceProps} onSendMessage={sendMessage} disabled={isLoading}
                             placeholder="Try: Rent a 1 BHK in Powai under 50,000" />
                     </div>
