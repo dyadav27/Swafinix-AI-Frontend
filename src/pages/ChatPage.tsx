@@ -47,6 +47,7 @@ const ChatPage = () => {
     const travel=useRef<Travel>();
     const device=useDeviceAdvisor();
     const listingContext=useRef<{items:Home[],criteria:Criteria}>();
+    const [hasResults,setHasResults]=useState(false);
     const [showSearch, setShowSearch] = useState(false);
     const preview = import.meta.env.PROD && import.meta.env.VITE_TEXT_CHAT !== "true";
     const shortlist = useShortlist();
@@ -227,7 +228,7 @@ const ChatPage = () => {
                 reply.content+=" Once results appear, ask me which home to choose.";
             setChatSessions(updatedSessions.map(chat => chat.id === chatId
                 ? {...chat, title:newChatCreated ? content.slice(0,55) : chat.title, messages:[...chat.messages, reply]} : chat));
-            setShowSearch(!!result.text);
+            setShowSearch(!!result.text || (sameSearch && !!homes.length));
             if (useModel && homes.length) {
                 setIsTyping(true);
                 const commute=travel.current;
@@ -468,16 +469,11 @@ const ChatPage = () => {
                         />
                     </div>
 
-                    <PropertySearch onTravel={info=>{travel.current=info;}} destination={currentPlan.destination} report={(items,criteria)=>{listingContext.current={items,criteria};}} key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
+                    <PropertySearch onTravel={info=>{travel.current=info;}} destination={currentPlan.destination} report={(items,criteria)=>{listingContext.current={items,criteria};setHasResults(items.length>0);}} key={callPrefix + currentChat + demoRequest} visible={showSearch} ended={!!callPrefix && !connecting && !isSessionActive} list={shortlist}
                         text={voiceTurns.map(m=>m.content).join(" ") || (showSearch ? demoRequest : "")}
                         lastTurn={latest ? latest.id + "|" + latest.content : ""}
                         announce={announce} />
                     <div className="shrink-0 px-3 py-3">
-                        {preview && showSearch && demoRequest && <div className="flex gap-2 justify-center flex-wrap mb-2 text-xs">
-                          {["Lowest price","Commute","Risks","Localities","Best match"].map(label=>
-                            <button key={label} className="rounded-full border bg-white px-2 py-1 text-teal-900 hover:bg-teal-50" disabled={isLoading || connecting || isSessionActive}
-                              onClick={()=>sendMessage(label)}>{label}</button>)}
-                        </div>}
                         {storageError && <p role="alert" className="text-center text-sm text-red-800">Chat history unavailable. Check your browser storage.</p>}
                         {preview && <p className="text-center text-xs text-slate-600 mb-2">Chats stay in this browser after sign-out. Type reset to clear search filters.</p>}
                         <div className="text-xs text-center mb-2 text-teal-900">
@@ -485,7 +481,8 @@ const ChatPage = () => {
                               <button className="underline" onClick={()=>device.stop()}>{device.state==="ready"?"On-device AI on · Turn off":device.state+" · Cancel"}</button> :
                               <button className="underline" onClick={device.enable}>{device.state==="failed"?"AI unavailable. Retry · ":""}{device.installed?"Enable built-in AI":"Enable local AI · ~520 MB model from Hugging Face"}</button>}
                         </div>
-                        <ChatInput {...voiceProps} onSendMessage={sendMessage} disabled={isLoading}
+                        <ChatInput context={currentPlan.text} visible={showSearch}
+                            hasResults={hasResults} resume={()=>setShowSearch(true)} {...voiceProps} onSendMessage={sendMessage} disabled={isLoading}
                             placeholder="Try: Rent a 1 BHK in Powai under 50,000" />
                     </div>
                 </div>

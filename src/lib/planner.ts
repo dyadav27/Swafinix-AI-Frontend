@@ -54,3 +54,25 @@ export function plan(turns:string[]) {
   const guidance=destination ? "Commute to "+destination+". " : "";
   return {text,destination, reply:comparison || guidance+summary+hint};
 }
+
+export function suggestions(context:string,draft:string,visible:boolean,hasResults:boolean) {
+  const writing=!!draft.trim();
+  const q=preferences(writing ? plan([context,draft]).text : context);
+  const options:string[]=[];
+  if (!writing && context && !visible) return ["Resume search","Reset"];
+  if (!writing && hasResults && visible)
+    options.push("Best match","Lowest price","Commute","Risks","Localities");
+  if (!q.area && !q.mode && !q.bhk && !q.budget && !writing && !options.length)
+    return ["Rent a 2 BHK in Powai under 80000","Buy a 1 BHK in Mumbai","Rent in Pune"];
+  if (!q.mode) options.push("Rent","Buy");
+  else if (!q.area) options.push("in Mumbai","in Powai","in Pune");
+  else if (!q.bhk) options.push("1 BHK","2 BHK","3 BHK");
+  else if (!q.budget) options.push(...(q.mode==="rent" ? ["Under 30000","Under 50000","Under 80000"] : ["Under 1 crore","Under 2 crore"]));
+  else if (!options.length || writing) {
+    for (const feature of ["Parking","Lift","Gym"]) {
+      if (!(context+" "+draft).toLowerCase().includes(feature.toLowerCase())) options.push("With "+feature);
+    }
+    if(!options.length) options.push("With security");
+  }
+  return options;
+}

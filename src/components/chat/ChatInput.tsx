@@ -1,3 +1,4 @@
+import {suggestions} from "@/lib/planner";
 import { useState } from "react";
 import { Dictate } from "../Dictate";
 import { Button } from "@/components/ui/button";
@@ -12,11 +13,14 @@ interface ChatInputProps {
     voiceError: string | null;
     disabled?: boolean;
     placeholder?: string;
-    onQuickMessageSelect?: (text: string) => void;
+    context:string;
+    visible:boolean;
+    hasResults:boolean;
+    resume:()=>void;
 }
 
 export const ChatInput = ({
-    onSendMessage,
+    onSendMessage,context,visible,hasResults,resume,
     onMicClick,
     connecting, isSessionActive, voiceError,
     disabled = false,
@@ -41,12 +45,27 @@ export const ChatInput = ({
     return (
         <div>
             <div className="max-w-4xl mx-auto">
+                <div className="mb-2 flex flex-wrap justify-center items-center gap-1.5 text-xs" role="group" aria-label="Search suggestions">
+                    <span className="font-semibold text-slate-700">{hasMessage ? "Add to request" : "Suggestions"}</span>
+                    {suggestions(context,message,visible,hasResults).map(label=>
+                        <button type="button" key={label} disabled={disabled}
+                          className="border border-teal-300 bg-teal-50 hover:bg-teal-100 rounded-full text-teal-950 px-3 py-1.5 disabled:opacity-50"
+                          onClick={()=>{
+                            if(label==="Resume search") return resume();
+                            if(hasMessage){
+                              setMessage(message.trim()+" "+label);
+                              document.getElementById("property-request")?.focus();
+                              return;
+                            }
+                            onSendMessage(label);
+                          }}>{label}</button>)}
+                </div>
                 <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="flex flex-row gap-2 border-2 border-[#E5E7EB] bg-white rounded-full items-center px-4 py-2 shadow-sm">
                     <input
                         type="text"
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
-                        enterKeyHint="send" aria-label="Property request"
+                        id="property-request" enterKeyHint="send" aria-label="Property request"
                         placeholder={placeholder}
                         disabled={disabled}
                         className="h-10 text-slate-950 bg-transparent p-2 border-none outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none flex-1 min-w-0"

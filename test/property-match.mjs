@@ -108,3 +108,13 @@ import {explicitAction} from "../src/lib/advisor.ts";
 assert.equal(explicitAction("What should I look out for before visiting these homes?"),"risks");
 assert.equal(explicitAction("How can I spend less?"),"price");
 assert.equal(explicitAction("Localities"),"locality");
+
+import {suggestions} from "../src/lib/planner.ts";
+assert.equal(suggestions("","",false,false).length,3);
+assert.deepEqual(suggestions("","1 BHK in Mumbai",false,false),["Rent","Buy"]);
+assert.ok(suggestions("rent Powai","",true,false).includes("2 BHK"));
+assert.ok(suggestions("rent 2 BHK Powai","",true,false).includes("Under 50000"));
+assert.ok(suggestions("rent 2 BHK Powai","",false,false).includes("Resume search"));
+assert.ok(suggestions("rent 2 BHK Powai","",true,true).includes("Risks"));
+assert.ok(suggestions("rent 2 BHK Powai under 80000","",true,false).includes("With Parking"));
+console.log("PASS starter, live typing, missing criteria, restored chat and result suggestions");
